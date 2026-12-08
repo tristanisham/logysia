@@ -30,8 +30,13 @@ export const logger = (options?: Options) => {
         .onBeforeHandle({ as: "global" }, (ctx) => {
             ctx.store = { ...ctx.store, beforeTime: process.hrtime.bigint() }
         })
-        .onAfterHandle({ as: "global" }, ({ request, store }) => {
+        .onAfterHandle({ as: "global" }, ({ request, store, response }) => {
             const logStr: string[] = []
+            if (response instanceof Response) {
+                logStr.push(String(response.status))
+            } else {
+                logStr.push("200")
+            }
             if (options !== undefined && options.logIP) {
                 if (request.headers.get("X-Forwarded-For")) {
                     logStr.push(`[${pc.cyan(request.headers.get("X-Forwarded-For"))}]`)
@@ -49,6 +54,12 @@ export const logger = (options?: Options) => {
         })
         .onError({ as: "global" }, ({ request, error, store }) => {
             const logStr: string[] = []
+
+            if (error?.code) {
+                logStr.push(error.code)
+            } else {
+                logStr.push("500")
+            }
 
             logStr.push(pc.red(methodString(request.method)))
 
